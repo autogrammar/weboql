@@ -1,7 +1,9 @@
 """WebOQL — Web-based OQL scenario editor and executor"""
 
+import argparse
 import logging
 import os
+from importlib.metadata import PackageNotFoundError, version as dist_version
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -124,13 +126,28 @@ async def health_check():
     }
 
 
-def run():
+def _package_version() -> str:
+    version_file = Path(__file__).resolve().parents[1] / "VERSION"
+    if version_file.is_file():
+        text = version_file.read_text(encoding="utf-8").strip()
+        if text:
+            return text
+    try:
+        return dist_version("weboql")
+    except PackageNotFoundError:
+        return "0.1.2"
+
+
+def run(argv: list[str] | None = None) -> None:
+    """Entry point for weboql-server console script."""
+    parser = argparse.ArgumentParser(prog="weboql-server")
+    parser.add_argument("-V", "--version", action="version", version=f"%(prog)s {_package_version()}")
+    parser.parse_args(argv)
     try:
         from .autoupdate import check_for_updates
         check_for_updates("weboql")
     except Exception:
         pass
-    """Entry point for weboql-server console script."""
     uvicorn.run(app, host=settings.web_host, port=WEB_PORT)
 
 
