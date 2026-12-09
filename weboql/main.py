@@ -12,13 +12,34 @@ from fastapi.responses import HTMLResponse
 import uvicorn
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from oqlos.shared._endpoint_helpers import serve_html_page
 from weboql.api.editor import router as editor_router
 from weboql.api.plugins_api import router as plugins_router
 from weboql.api.schema import router as schema_router
 
+try:
+    from oqlos.shared._endpoint_helpers import serve_html_page
+except Exception as exc:  # noqa: BLE001 - the shared helper is an optional dependency
+    # The shared helper lives in a private module of the sibling ``oqlos``
+    # distribution and is not always importable: the installed ``oqlos``
+    # namespace can shadow the source tree, and the helper itself depends on
+    # ``oqlos.errors``. Importing the application must not depend on it, so
+    # fall back to the local equivalent.
+    from weboql.api.html_pages import serve_html_page
+
+    _SERVE_HTML_FALLBACK_ERROR = exc
+else:
+    _SERVE_HTML_FALLBACK_ERROR = None
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+if _SERVE_HTML_FALLBACK_ERROR is not None:
+    logger.warning(
+        "oqlos.shared._endpoint_helpers is unavailable (%s: %s); "
+        "serving HTML pages with the local fallback.",
+        type(_SERVE_HTML_FALLBACK_ERROR).__name__,
+        _SERVE_HTML_FALLBACK_ERROR,
+    )
 
 
 class Settings(BaseSettings):
