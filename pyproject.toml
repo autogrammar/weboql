@@ -51,3 +51,6 @@ gate = "project/governance-check.sh"
 
 [tool.pytest.ini_options]
 addopts = "-p wellmanifest_governance"
+# Bound collection to the test package so discovery cannot walk the whole
+# repository tree or pick up copies of the same test modules.
+testpaths = ["tests"]

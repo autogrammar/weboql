@@ -1,0 +1,117 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-005",
+  "summary": "Fix pytest collection failure and bound pytest discovery",
+  "workstream": "integration",
+  "classification": {
+    "kind": "BUG",
+    "priority": "P1",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-005/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "pyproject.toml",
+    "tests/**",
+    "weboql/**"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "66f686386eb73acc6daa974cca985e013207abc1",
+    "targetBranch": "main",
+    "outcome": "pytest collection completes for the koru health probe: importing the application no longer depends on an optional sibling private module, and pytest discovery is bounded to the test package.",
+    "nonGoals": [
+      "No change to the sibling oqlos distribution packaging or its installed namespace layout.",
+      "No removal, skipping or disabling of any existing test.",
+      "No change to the served HTML pages beyond the fallback path of the optional shared helper.",
+      "No change to the plugin configuration resolution in weboql/api/plugins_api.py."
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 90,
+    "budgets": {
+      "maxImplementationFiles": 5,
+      "maxAffectedComponents": 3,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Treat the shared HTML helper as an optional dependency with a local equivalent, bound pytest discovery to tests/, and construct the API test client in a fixture.",
+      "components": [
+        {
+          "name": "weboql",
+          "paths": [
+            "weboql/**"
+          ]
+        },
+        {
+          "name": "tests",
+          "paths": [
+            "tests/**"
+          ]
+        },
+        {
+          "name": "project-config",
+          "paths": [
+            "pyproject.toml"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "git revert"
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 -m pytest --collect-only -q --no-header -p no:wellmanifest_governance"
+        ],
+        "evidence": "Before: exit code 2, '7 tests collected, 2 errors in 0.47s', ModuleNotFoundError: No module named 'oqlos.shared._endpoint_helpers' at weboql/main.py:15. After: exit code 0, '12 tests collected in 0.43s', no collection error."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python3 -c \"import weboql.main\""
+        ],
+        "evidence": "Before: ModuleNotFoundError: No module named 'oqlos.shared._endpoint_helpers'. After: import succeeds, the module logs 'oqlos.shared._endpoint_helpers is unavailable (ModuleNotFoundError: ...); serving HTML pages with the local fallback.' and weboql.main.serve_html_page resolves to weboql.api.html_pages."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "python3 -m pytest --collect-only -q --no-header -p no:wellmanifest_governance"
+        ],
+        "evidence": "pyproject.toml declares testpaths = ['tests']; every collected node id is under tests/, and the collection output lists exactly the 12 test node ids of the four test modules."
+      },
+      {
+        "criterion": "AC-04",
+        "commands": [
+          "python3 -m pytest --collect-only -q --no-header -p no:wellmanifest_governance",
+          "python3 -m pytest -q"
+        ],
+        "evidence": "Same 12 node ids as the healthy baseline (12 tests collected with the oqlos source tree on PYTHONPATH). tests/test_schema_api.py keeps both assertions and only moves the client construction into a module-scoped fixture, which also removes the bogus 'TestClient' class node that pytest previously tried to collect."
+      },
+      {
+        "criterion": "AC-05",
+        "commands": [
+          "./project/governance-check.sh --base HEAD"
+        ],
+        "evidence": "GOV-PASS: passed (0 errors, 0 warnings)."
+      }
+    ]
+  }
+}
